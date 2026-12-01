@@ -75,8 +75,8 @@ function inflateTableNode(simplified: SimplifiedNode): Block {
   for (const rowObj of simplified.rows) {
     const cells: CellNode[] = [];
     for (const cellValue of rowObj.row || []) {
-      if (typeof cellValue === "string") {
-        cells.push({ type: "text", value: cellValue });
+      if (typeof cellValue === "string" || typeof cellValue === "number" || typeof cellValue === "boolean") {
+        cells.push({ type: "text", value: String(cellValue) });
       } else if (Array.isArray(cellValue)) {
         cells.push({
           type: "mixed",
@@ -135,8 +135,8 @@ function inflateTableToProseMirror(simplified: SimplifiedNode): ProseMirrorNode 
 
       if (cellValue === null || cellValue === undefined) {
         // empty
-      } else if (typeof cellValue === "string") {
-        paragraphContent.push({ type: "text", text: cellValue });
+      } else if (typeof cellValue === "string" || typeof cellValue === "number" || typeof cellValue === "boolean") {
+        paragraphContent.push({ type: "text", text: String(cellValue) });
       } else if (Array.isArray(cellValue)) {
         for (const item of cellValue) {
           if (typeof item === "string") {

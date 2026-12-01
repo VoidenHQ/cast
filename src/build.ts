@@ -228,9 +228,14 @@ export async function buildSite(inputDir: string, outputDir: string, opts: Build
   });
   const allFilesJson = JSON.stringify(allFiles);
 
-  // Second pass: render with the block index available for linkedBlock resolution
+  const site = {
+    blocks: blockIndex,
+    files: new Map(parsedFiles.map(({ file, nodes }) => ["/" + file.relPath, nodes])),
+  };
+
+  // Second pass: render with the indexes available for linkedBlock and linkedFile resolution
   for (const { file, source, nodes } of parsedFiles) {
-    const bodyHtml = renderNodes(nodes, blockIndex);
+    const bodyHtml = renderNodes(nodes, site);
     const pageBlocks = collectPageBlocks(nodes);
     const requestBlocks = collectRequestBlocks(nodes);
     const title = extractTitle(source, file.relPath);
