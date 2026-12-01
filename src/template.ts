@@ -883,6 +883,25 @@ table.md-table, table.void-table {
   background: transparent;
 }
 
+/* Request section divider */
+.void-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 40px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.void-section::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+
+.method-gql, .method-mcp, .method-ws, .method-wss, .method-grpc, .method-grpcs, .method-query { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(192,132,252,0.2); }
+
 /* Unknown */
 .void-unknown {
   background: var(--bg-surface);
@@ -896,6 +915,11 @@ table.md-table, table.void-table {
 
 .void-block-wrapper .void-block {
   margin: 0;
+}
+
+/* Renderers that emit several cards keep them apart */
+.void-block-wrapper .void-block + .void-block {
+  margin-top: 20px;
 }
 
 .copy-block-btn {

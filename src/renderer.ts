@@ -91,9 +91,44 @@ function renderMarkdownNodes(children: MdastNode[]): string {
 
 // --- Main renderer ---
 
-function renderVoidBlock(block: Block, blockIndex: Map<string, Block>): string {
-  const ctx: RenderContext = { blockIndex, renderBlock };
-  return renderBlock(block, ctx);
+/** Everything imports resolve against. `files` is keyed by project-root path, e.g. `/auth/login.void`. */
+export interface SiteIndex {
+  blocks: Map<string, Block>;
+  files: Map<string, ParsedNode[]>;
+}
+
+const isSeparator = (node: ParsedNode) => node.type === "void" && node.block.type === "request-separator";
+
+/** The nodes after a separator up to the next one, or null when the separator is missing. */
+function sectionNodes(nodes: ParsedNode[], sectionUid: string): ParsedNode[] | null {
+  const start = nodes.findIndex(
+    (n) => n.type === "void" && isSeparator(n) && n.block.attrs?.uid === sectionUid,
+  );
+  if (start === -1) return null;
+  const end = nodes.findIndex((n, i) => i > start && isSeparator(n));
+  return nodes.slice(start + 1, end === -1 ? undefined : end);
+}
+
+function renderContext(site: SiteIndex, importing: Set<string>): RenderContext {
+  return {
+    blockIndex: site.blocks,
+    renderBlock,
+    renderImport(path, sectionUid) {
+      const key = "/" + path.replace(/^\/+/, "");
+      const target = site.files.get(key);
+      const visit = `${key}#${sectionUid}`;
+      if (!target || importing.has(visit)) return null;
+      // The importing file's own separator already marks the boundary.
+      const nodes = sectionUid
+        ? sectionNodes(target, sectionUid)
+        : target.slice(target[0] && isSeparator(target[0]) ? 1 : 0);
+      if (!nodes) return null;
+      const inner = renderContext(site, new Set(importing).add(visit));
+      return nodes
+        .map((n) => (n.type === "markdown" ? renderMarkdownNodes(n.children) : renderBlock(n.block, inner)))
+        .join("\n");
+    },
+  };
 }
 
 /**
@@ -120,10 +155,15 @@ function wrapWithCopyButton(blockHtml: string, prosemirrorJson: ProseMirrorNode 
  */
 export function collectPageBlocks(nodes: ParsedNode[]): ProseMirrorNode[] {
   const blocks = nodes
-    .filter((n): n is Extract<ParsedNode, { type: "void" }> => n.type === "void" && !!(n as any).prosemirrorJson)
+    // Only copyable types: session output such as recorded responses carries headers and tokens.
+    .filter((n): n is Extract<ParsedNode, { type: "void" }> =>
+      n.type === "void" && !!(n as any).prosemirrorJson && (n.block.type === "table" || COPYABLE_TYPES.has(n.block.type))
+    )
     .map((n) => n.prosemirrorJson);
   return blocks.reverse();
 }
+
+const REQUEST_TYPES = new Set(["request", "socket-request", "gqlquery", "mcp-connection"]);
 
 /**
  * Collect only request void blocks, reversed for correct paste order.
@@ -131,7 +171,7 @@ export function collectPageBlocks(nodes: ParsedNode[]): ProseMirrorNode[] {
 export function collectRequestBlocks(nodes: ParsedNode[]): ProseMirrorNode[] {
   const blocks = nodes
     .filter((n): n is Extract<ParsedNode, { type: "void" }> =>
-      n.type === "void" && !!(n as any).prosemirrorJson && (n as any).block.type === "request"
+      n.type === "void" && !!(n as any).prosemirrorJson && REQUEST_TYPES.has((n as any).block.type)
     )
     .map((n) => n.prosemirrorJson);
   return blocks.reverse();
@@ -140,14 +180,15 @@ export function collectRequestBlocks(nodes: ParsedNode[]): ProseMirrorNode[] {
 /**
  * Render parsed nodes (from parseVoidFile) into HTML body content.
  */
-export function renderNodes(nodes: ParsedNode[], blockIndex: Map<string, Block>): string {
+export function renderNodes(nodes: ParsedNode[], site: SiteIndex): string {
   return nodes
     .map((node) => {
       if (node.type === "markdown") {
         return renderMarkdownNodes(node.children);
       }
       if (node.type === "void") {
-        const blockHtml = renderVoidBlock(node.block, blockIndex);
+        const blockHtml = renderBlock(node.block, renderContext(site, new Set()));
+        if (!blockHtml) return "";
         return wrapWithCopyButton(blockHtml, node.prosemirrorJson, node.block.type);
       }
       return "";

@@ -15,7 +15,7 @@
  *   - blockIndex: Map<uid, block> for resolving linked blocks
  *   - renderBlock(block, ctx): render any block type (for nesting)
  *
- * That's it — no other files need to change.
+ * Then import it below and add it to `plugins`.
  */
 
 import { esc } from "./_helpers.js";
@@ -24,6 +24,13 @@ import { esc } from "./_helpers.js";
 import restApi from "./rest-api.js";
 import auth from "./auth.js";
 import core from "./core.js";
+import assertions from "./assertions.js";
+import graphql from "./graphql.js";
+import scripting from "./scripting.js";
+import sockets from "./sockets.js";
+import mcp from "./mcp.js";
+import stitch from "./stitch.js";
+import openapi from "./openapi.js";
 
 export interface Block {
   type: string;
@@ -49,6 +56,8 @@ export interface CellNode {
 export interface RenderContext {
   blockIndex?: Map<string, Block>;
   renderBlock: (block: Block, ctx: RenderContext) => string;
+  /** Render another file, or one section of it. Null when it cannot be resolved. */
+  renderImport: (path: string, sectionUid: string) => string | null;
 }
 
 export interface BlockPlugin {
@@ -57,7 +66,7 @@ export interface BlockPlugin {
   render: (block: Block, ctx: RenderContext) => string;
 }
 
-const plugins: BlockPlugin[] = [restApi, auth, core];
+const plugins: BlockPlugin[] = [restApi, auth, core, assertions, graphql, scripting, sockets, mcp, stitch, openapi];
 
 // Build lookup maps
 const renderers = new Map<string, BlockPlugin>();

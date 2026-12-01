@@ -1,9 +1,12 @@
 /**
  * Block renderers for core Voiden block types (not plugin-specific).
  *
- * Handles: table, fileLink, linkedBlock
+ * Handles: table, fileLink, linkedBlock, linkedFile, request-separator,
+ *          runtime-variables
  */
-import { esc, renderCellNode, extractCellContent } from "./_helpers.js";
+import {
+  esc, toText, renderCellNode, extractCellContent, renderCard, renderTableChild,
+} from "./_helpers.js";
 import type { Block, BlockPlugin, RenderContext } from "./_registry.js";
 
 function renderVoidTable(block: Block): string {
@@ -67,9 +70,26 @@ function renderLinkedBlock(block: Block, ctx: RenderContext): string {
 </div>`;
 }
 
+function renderSeparator(block: Block): string {
+  const label = toText(block.attrs?.label) || "New Request";
+  return `<div class="void-section"><span>${esc(label)}</span></div>`;
+}
+
+function renderLinkedFile(block: Block, ctx: RenderContext): string {
+  const originalFile = toText(block.attrs?.originalFile);
+  const imported = ctx.renderImport(originalFile, toText(block.attrs?.sectionUid));
+  return `<div class="void-block void-linked">
+  <div class="void-linked-header">
+    <span class="linked-label">Imported from</span>
+    <a href="${esc(originalFile.replace(/\.void$/, ""))}" class="file-link">${esc(originalFile)}</a>
+  </div>
+  <div class="void-linked-content">${imported ?? "<p>Imported content could not be resolved.</p>"}</div>
+</div>`;
+}
+
 export default {
-  types: ["table", "fileLink", "linkedBlock"],
-  copyable: ["linkedBlock"],
+  types: ["table", "fileLink", "linkedBlock", "linkedFile", "request-separator", "runtime-variables"],
+  copyable: ["linkedBlock", "linkedFile", "request-separator", "runtime-variables"],
   render(block, ctx) {
     switch (block.type) {
       case "table":
@@ -78,6 +98,12 @@ export default {
         return renderFileLinkBlock(block);
       case "linkedBlock":
         return renderLinkedBlock(block, ctx);
+      case "linkedFile":
+        return renderLinkedFile(block, ctx);
+      case "request-separator":
+        return renderSeparator(block);
+      case "runtime-variables":
+        return renderCard("Runtime Variables", renderTableChild(block, ["Variable", "Source"]));
       default:
         return "";
     }

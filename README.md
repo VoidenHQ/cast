@@ -92,15 +92,31 @@ src/
   blocks/
     _registry.ts      Block plugin registry
     _helpers.ts       Shared rendering helpers
-    core.ts           Table, fileLink, linkedBlock
+    core.ts           Tables, imports, sections, variables
     rest-api.ts       HTTP request blocks
     auth.ts           Authentication blocks
+    assertions.ts     Assertions
+    graphql.ts        GraphQL blocks
+    scripting.ts      Pre and post scripts
+    sockets.ts        WebSocket and gRPC blocks
+    mcp.ts            MCP connection and tool blocks
+    stitch.ts         Stitch runner
+    openapi.ts        OpenAPI spec link
 ```
 
 ## Supported Block Types
 
 | Category | Types |
 |----------|-------|
-| **REST API** | `request`, `headers-table`, `query-table`, `path-table`, `url-table`, `multipart-table`, `json_body`, `xml_body`, `yml_body` |
+| **REST API** | `request`, `headers-table`, `query-table`, `path-table`, `url-table`, `multipart-table`, `cookies-table`, `options-table`, `json_body`, `xml_body`, `yml_body`, `restFile`, `response` |
 | **Auth** | `auth` |
-| **Core** | `table`, `fileLink`, `linkedBlock` |
+| **Assertions** | `assertions-table` |
+| **GraphQL** | `gqlquery`, `gqlvariables` |
+| **Scripting** | `pre_script`, `post_script` |
+| **WebSocket / gRPC** | `socket-request` |
+| **MCP** | `mcp-connection`, `tool` |
+| **Stitch** | `stitch` |
+| **OpenAPI** | `openapispecLink` |
+| **Core** | `table`, `fileLink`, `linkedBlock`, `linkedFile`, `request-separator`, `runtime-variables` |
+
+Session output (`gqlsubscriptionevents`, `messages-node`, `grpc-messages-node`, `mcp-response`) is not shown. Recorded `response` blocks show status and body, without headers. The downloadable ZIP contains the unfiltered `.void` files.

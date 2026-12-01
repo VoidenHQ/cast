@@ -27,40 +27,73 @@ export function renderMethodBadge(method: string): string {
 }
 
 /**
+ * Stringify a YAML scalar or object for display. Unlike `x || ""`, keeps 0 and false.
+ */
+export function toText(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  return typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
+}
+
+/**
+ * Render `data` rows under `headers`. Every value is escaped.
+ */
+export function renderGrid(headers: string[], data: unknown[][]): string {
+  const head = headers.map((h) => `<th>${esc(h)}</th>`).join("");
+  const body = data
+    .map((cells) => `<tr>${cells.map((c) => `<td class="kv-value">${esc(toText(c))}</td>`).join("")}</tr>`)
+    .join("");
+  return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+/**
+ * Render the rows of a block's `table` child, one column per header.
+ */
+export function renderTableChild(block: Block, headers: string[]): string {
+  const rows = (block.content || []).find((c) => c.type === "table")?.rows || [];
+  const head = headers.map((h) => `<th>${esc(h)}</th>`).join("");
+  const body = rows
+    .map((row) => {
+      const cells = headers
+        .map((_, i) => `<td class="${i === 0 ? "kv-key" : "kv-value"}">${renderCellNode(row.cells[i])}</td>`)
+        .join("");
+      return `<tr${row.attrs?.disabled ? ' class="disabled"' : ""}>${cells}</tr>`;
+    })
+    .join("");
+  return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+/**
+ * Render a labelled block shell.
+ */
+export function renderCard(label: string, inner: string): string {
+  return `<div class="void-block void-kv-table">
+  <div class="void-block-label">${esc(label)}</div>
+  ${inner}
+</div>`;
+}
+
+/**
  * Render a key-value table from a block that contains a `table` child with `rows`.
  */
-export function renderKeyValueTable(block: Block, label?: string): string {
-  let html = `<div class="void-block void-kv-table">`;
-  if (label) html += `<div class="void-block-label">${esc(label)}</div>`;
-  html += `<table><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody>`;
+export function renderKeyValueTable(block: Block, label: string): string {
+  return renderCard(label, renderTableChild(block, ["Key", "Value"]));
+}
 
-  const tableChild = (block.content || []).find((c) => c.type === "table") as Block | undefined;
-  if (tableChild && tableChild.rows) {
-    for (const row of tableChild.rows) {
-      const disabled = row.attrs?.disabled;
-      const cells = row.cells || [];
-      const key = cells[0]?.value || cells[0]?.text || extractText(cells[0]) || "";
-      const val = cells[1]?.value || cells[1]?.text || extractText(cells[1]) || "";
-      html += `<tr${disabled ? ' class="disabled"' : ""}>`;
-      html += `<td class="kv-key">${esc(key)}</td>`;
-      html += `<td class="kv-value">${esc(val)}</td>`;
-      html += `</tr>`;
-    }
-  }
-
-  html += `</tbody></table></div>`;
-  return html;
+/**
+ * Render preformatted source under a label.
+ */
+export function renderCodeCard(label: string, language: string, source: unknown): string {
+  return `<div class="void-block void-body">
+  <div class="void-block-label">${esc(label)}</div>
+  <pre><code class="language-${esc(language)}">${esc(toText(source))}</code></pre>
+</div>`;
 }
 
 /**
  * Render a body block (JSON, XML, YAML, etc.)
  */
 export function renderBodyBlock(block: Block, language: string): string {
-  const body = (block.attrs?.body as string) || "";
-  return `<div class="void-block void-body">
-  <div class="void-block-label">${esc(language)} Body</div>
-  <pre><code class="language-${esc(language)}">${esc(body)}</code></pre>
-</div>`;
+  return renderCodeCard(`${language} Body`, language, block.attrs?.body);
 }
 
 /**
